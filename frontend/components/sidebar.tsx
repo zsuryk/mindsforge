@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   ListVideo,
   MessageCircle,
+  Settings,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -79,6 +80,27 @@ export function Sidebar() {
             </Link>
           );
         })}
+        <div className="my-2 border-t border-border/40" />
+        <Link
+          href="/settings"
+          aria-current={pathname === "/settings" ? "page" : undefined}
+          className={cn(
+            "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+            pathname === "/settings"
+              ? "bg-muted/70 text-foreground"
+              : "text-muted-foreground hover:bg-muted/40 hover:text-foreground",
+          )}
+        >
+          <Settings
+            className={cn(
+              "h-4 w-4 transition-colors",
+              pathname === "/settings"
+                ? "text-primary"
+                : "text-subtle group-hover:text-muted-foreground",
+            )}
+          />
+          Settings
+        </Link>
       </nav>
     </aside>
   );

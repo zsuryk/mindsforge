@@ -16,6 +16,7 @@ from app.api.todos import router as todos_router
 from app.api.health import router as health_router
 from app.api.jobs import router as jobs_router
 from app.api.memory import router as memory_router
+from app.api.settings import router as settings_router
 from app.core.config import get_settings
 from app.db.base import get_session_factory, init_db
 from app.models.job import IN_PROGRESS_STATUSES, Job, JobStatus
@@ -155,3 +156,4 @@ app.include_router(adaptations_router, prefix=settings.API_V1_PREFIX, tags=["ada
 app.include_router(chat_router, prefix=settings.API_V1_PREFIX, tags=["chat"])
 app.include_router(dashboard_router, prefix=settings.API_V1_PREFIX, tags=["dashboard"])
 app.include_router(todos_router, prefix=settings.API_V1_PREFIX, tags=["todos"])
+app.include_router(settings_router, prefix=settings.API_V1_PREFIX, tags=["settings"])

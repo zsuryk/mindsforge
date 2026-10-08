@@ -566,3 +566,68 @@ export async function updateTodo(
   }
   return res.json();
 }
+
+export type LlmSettings = {
+  provider: string;
+  base_url: string;
+  model: string;
+  api_key_masked: string | null;
+  timeout_seconds: number;
+};
+
+export type LlmTestResult = {
+  status: "ok" | "down" | "unconfigured";
+  message: string;
+};
+
+export type LlmUpdateInput = {
+  base_url: string;
+  model: string;
+  api_key: string;
+  timeout_seconds: number;
+};
+
+export async function getLlmSettings(): Promise<LlmSettings> {
+  const res = await fetch(`${API_URL}/settings/llm`, { cache: "no-store" });
+  if (!res.ok) {
+    throw await extractError(res);
+  }
+  return res.json();
+}
+
+export async function updateLlmSettings(input: LlmUpdateInput): Promise<LlmTestResult> {
+  debugLog("PUT", `${API_URL}/settings/llm`, { ...input, api_key: "***" });
+  const res = await fetch(`${API_URL}/settings/llm`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  debugLog("PUT /settings/llm ->", res.status);
+  if (!res.ok) {
+    throw await extractError(res);
+  }
+  return res.json();
+}
+
+export async function testLlmConnection(input: LlmUpdateInput): Promise<LlmTestResult> {
+  debugLog("POST", `${API_URL}/settings/llm/test`, { ...input, api_key: "***" });
+  const res = await fetch(`${API_URL}/settings/llm/test`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  debugLog("POST /settings/llm/test ->", res.status);
+  if (!res.ok) {
+    throw await extractError(res);
+  }
+  return res.json();
+}
+
+export async function resetLlmSettings(): Promise<void> {
+  debugLog("DELETE", `${API_URL}/settings/llm`);
+  const res = await fetch(`${API_URL}/settings/llm`, { method: "DELETE" });
+  debugLog("DELETE /settings/llm ->", res.status);
+  if (!res.ok) {
+    throw await extractError(res);
+  }
+}

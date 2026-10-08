@@ -8,10 +8,10 @@ import httpx
 from pydantic import BaseModel, ValidationError, field_validator, model_validator
 from sqlalchemy import select
 
-from app.core.config import get_settings
 from app.db.base import get_session_factory
 from app.models.chat import ChatMessageRow
 from app.models.memory import MemoryEntry
+from app.services.settings import get_effective_settings
 
 logger = logging.getLogger(__name__)
 
@@ -24,33 +24,33 @@ class LLMConfigError(LLMError):
     """Raised when the LLM backend is missing required configuration."""
 
 
-def _requires_api_key() -> bool:
+def _requires_api_key(base_url: str) -> bool:
     """Whether the configured endpoint authenticates requests.
 
     OpenAI's own endpoints require a key; local servers (Ollama, LM Studio,
     vLLM) ignore auth, so an empty OPENAI_API_KEY is valid there.
     """
-    host = urlparse(get_settings().OPENAI_BASE_URL).hostname or ""
+    host = urlparse(base_url).hostname or ""
     return host == "openai.com" or host.endswith(".openai.com")
 
 
 def is_configured() -> bool:
     """Whether the LLM backend has everything it needs to be called."""
-    settings = get_settings()
-    if not settings.OPENAI_BASE_URL:
+    settings = get_effective_settings()
+    if not settings["base_url"]:
         return False
-    return not (_requires_api_key() and not settings.OPENAI_API_KEY)
+    return not (_requires_api_key(settings["base_url"]) and not settings["api_key"])
 
 
 def _headers() -> dict[str, str]:
-    settings = get_settings()
-    if not settings.OPENAI_BASE_URL:
+    settings = get_effective_settings()
+    if not settings["base_url"]:
         raise LLMConfigError("OPENAI_BASE_URL is not configured")
-    if _requires_api_key() and not settings.OPENAI_API_KEY:
+    if _requires_api_key(settings["base_url"]) and not settings["api_key"]:
         raise LLMConfigError("OPENAI_API_KEY is not configured")
     headers = {"Content-Type": "application/json"}
-    if settings.OPENAI_API_KEY:
-        headers["Authorization"] = f"Bearer {settings.OPENAI_API_KEY}"
+    if settings["api_key"]:
+        headers["Authorization"] = f"Bearer {settings['api_key']}"
     return headers
 
 
@@ -65,12 +65,12 @@ def check_connection() -> str:
     (request errors, timeouts, non-200 responses). The probe is deliberately
     short so the health endpoint stays snappy.
     """
-    settings = get_settings()
+    settings = get_effective_settings()
     if not is_configured():
         return "unconfigured"
     try:
         response = httpx.get(
-            f"{settings.OPENAI_BASE_URL.rstrip('/')}/models",
+            f"{settings['base_url'].rstrip('/')}/models",
             headers=_headers(),
             timeout=HEALTH_TIMEOUT_SECONDS,
         )
@@ -87,17 +87,17 @@ def _chat_completion(
     Fail-closed (ADR-0002): transport errors, non-200 responses, and
     unusable response shapes all raise LLMError rather than degrading.
     """
-    settings = get_settings()
+    settings = get_effective_settings()
     timeout = (
         timeout_seconds
         if timeout_seconds is not None
-        else settings.OPENAI_TIMEOUT_SECONDS
+        else settings["timeout_seconds"]
     )
     try:
         response = httpx.post(
-            f"{settings.OPENAI_BASE_URL.rstrip('/')}/chat/completions",
+            f"{settings['base_url'].rstrip('/')}/chat/completions",
             headers=_headers(),
-            json={"model": settings.OPENAI_MODEL, "messages": messages},
+            json={"model": settings["model"], "messages": messages},
             timeout=timeout,
         )
     except httpx.RequestError as exc:
